@@ -1,0 +1,21 @@
+# Release & Build Artifacts
+release/
+dist/
+*.zip
+*.tar.gz
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Temporary Dev / Logo Generators
+logo.html
+make_logo.py
+*.bak
+*.tmp

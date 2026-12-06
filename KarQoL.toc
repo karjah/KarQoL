@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: KarQoL
+## Notes: QoL Stuff for WoW: Forever.
+## Author: Karjah
+## Version: 0.0.2
+## SavedVariables: KarQoLDB
+
+
+embeds.xml
+Core.lua
+Version.lua
+
+Modules\AutoVendor.lua
+Modules\AutoRepair.lua
+Modules\FastLoot.lua
+# Modules\ClearRaidMark.lua
+Modules\RezAnnounce.lua
+Modules\SapAnnounce.lua
+Modules\MuteSounds.lua
+Modules\AutoRankUp.lua
+Modules\Reminders.lua
+Modules\Automation.lua
+Modules\Calculator.lua
+Modules\LootSparkle.lua
