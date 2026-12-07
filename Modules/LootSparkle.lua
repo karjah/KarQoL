@@ -19,6 +19,7 @@ function LootSparkle:OnInitialize()
         type = "group",
         name = "Loot Sparkle",
         desc = "Enhances 3D world outlines, sparkles, and floating icons on lootable corpses.",
+        category = "loot",
         order = 35,
         args = {
             enabled = {

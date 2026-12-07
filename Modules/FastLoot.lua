@@ -16,6 +16,7 @@ function FastLoot:OnInitialize()
         type = "group",
         name = "Fast Loot",
         desc = "Removes the loot window delay so items are scooped up instantaneously.",
+        category = "loot",
         order = 30,
         args = {
             enabled = {

@@ -20,7 +20,7 @@ KarQoL.options = {
     name = "KarQoL",
     handler = KarQoL,
     type = "group",
-    childGroups = "tab",
+    childGroups = "tree",
     args = {
         general = {
             type = "group",
@@ -81,13 +81,38 @@ KarQoL.options = {
                 },
                 modulesDesc = {
                     type = "description",
-                    name = "Quickly enable or disable any KarQoL module below, or select its tab above to configure detailed settings.",
+                    name = "Quickly enable or disable any KarQoL module below, or select its section in the sidebar to configure detailed settings.",
                     order = 11,
                 },
             },
         },
+        loot = {
+            type = "group",
+            name = "|cffffd100Loot & Vendors|r",
+            order = 10,
+            args = {},
+        },
+        automation = {
+            type = "group",
+            name = "|cffffd100Automation & Combat|r",
+            order = 20,
+            args = {},
+        },
+        interface = {
+            type = "group",
+            name = "|cffffd100UI, Camera & Audio|r",
+            order = 30,
+            args = {},
+        },
+        utilities = {
+            type = "group",
+            name = "|cffffd100Chat & Utilities|r",
+            order = 40,
+            args = {},
+        },
     },
 }
+
 
 function KarQoL:EnsureDB()
     return self.db
@@ -256,12 +281,10 @@ function KarQoL:OpenOptions()
 end
 
 function KarQoL:RegisterModuleOptions(moduleName, optionTable)
-    self.options.args[moduleName] = optionTable
-
     if optionTable then
         self.moduleMeta[moduleName] = {
             name = optionTable.name or moduleName,
-            desc = optionTable.desc or "Configure this module in its tab above.",
+            desc = optionTable.desc or "Configure this module in its section.",
         }
 
         if optionTable.desc and optionTable.args and not optionTable.args._moduleDescBanner then
@@ -271,6 +294,17 @@ function KarQoL:RegisterModuleOptions(moduleName, optionTable)
                 order = 0,
                 fontSize = "medium",
             }
+        end
+
+        -- Read and strip custom 'category' key before AceConfig validates the table
+        local catKey = optionTable.category or "utilities"
+        optionTable.category = nil
+
+        local targetGroup = self.options.args[catKey]
+        if targetGroup and targetGroup.args then
+            targetGroup.args[moduleName] = optionTable
+        else
+            self.options.args[moduleName] = optionTable
         end
     end
 

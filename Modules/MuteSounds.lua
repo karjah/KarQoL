@@ -157,6 +157,7 @@ function MuteSounds:OnInitialize()
         type = "group",
         name = "Mute Sounds",
         desc = "Mutes specific game sounds like pings, warlock demons, professions, and mounts.",
+        category = "interface",
         order = 70,
         args = {
             enabled = {

@@ -39,6 +39,7 @@ function Automation:OnInitialize()
         type = "group",
         name = "Automation",
         desc = "Automates summons, rezzes, quest accept/turn-in, cinematics, dismounting, and keyword invites.",
+        category = "automation",
         order = 90,
         args = {
             enabled = {

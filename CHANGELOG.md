@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.3
+
+### Added
+- Redesigned the options window.
+- Added Camera Utilities(Max zoom, more to come!)
+
 ## v0.0.2
 
 ### Changed

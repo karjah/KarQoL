@@ -17,6 +17,7 @@ function AutoRepair:OnInitialize()
         type = "group",
         name = "Auto-Repair",
         desc = "Automatically repairs damaged gear at vendors using personal or guild bank funds.",
+        category = "loot",
         order = 20,
         args = {
             enabled = {

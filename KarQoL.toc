@@ -22,3 +22,4 @@ Modules\Reminders.lua
 Modules\Automation.lua
 Modules\Calculator.lua
 Modules\LootSparkle.lua
+Modules\Camera.lua

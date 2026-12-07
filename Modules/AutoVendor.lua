@@ -21,6 +21,7 @@ function AutoVendor:OnInitialize()
         type = "group",
         name = "Auto-Sell Junk",
         desc = "Automatically sells poor-quality (gray) junk items when opening a merchant.",
+        category = "loot",
         order = 10,
         args = {
             enabled = {

@@ -18,6 +18,7 @@ function AutoRankUp:OnInitialize()
         type = "group",
         name = "Auto Rank-Up Bars",
         desc = "Automatically replaces lower-rank spells on your action bars when you learn a higher rank.",
+        category = "automation",
         order = 80,
         args = {
             enabled = {

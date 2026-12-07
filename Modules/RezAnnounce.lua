@@ -38,6 +38,7 @@ function RezAnnounce:OnInitialize()
         type = "group",
         name = "Rez Announce",
         desc = "Announces resurrection casts in group chat or whispers using a custom or random quote.",
+        category = "utilities",
         order = 50,
         args = {
             enabled = {

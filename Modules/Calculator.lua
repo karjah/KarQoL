@@ -19,6 +19,7 @@ function Calculator:OnInitialize()
         type = "group",
         name = "Calculator",
         desc = "Adds a /calc command and copper-themed calculator with WoW coin and Auction House support.",
+        category = "utilities",
         order = 95,
         args = {
             enabled = {

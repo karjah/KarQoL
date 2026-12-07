@@ -41,6 +41,7 @@ function Reminders:OnInitialize()
         type = "group",
         name = "Reminders",
         desc = "Displays a draggable on-screen alert banner for low ammo, unspent talents, or low durability.",
+        category = "interface",
         order = 85,
         args = {
             enabled = {
