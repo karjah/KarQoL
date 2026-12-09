@@ -1,6 +1,6 @@
 # KarQoL
 
-A modular, lightweight quality-of-life utility suite built specifically for **World of Warcraft: Forever** (`Interface 16001`).
+A modular, lightweight quality-of-life utility suite built specifically for **World of Warcraft: Forever**.
 
 I created **KarQoL** to combine the everyday quality-of-life features I wanted from dozens of separate addons into a single, lightweight package—reducing addon bloat, memory overhead, and clutter. Every module is **disabled by default** so you can turn on only the exact features you want.
 
@@ -40,6 +40,6 @@ I created **KarQoL** to combine the everyday quality-of-life features I wanted f
 
 ## Slash Commands
 
-* `/ku` or `/karutils` — Open or close the KarQoL configuration window.
+* `/kq` or `/KarQoL` — Open or close the KarQoL configuration window.
 * `/calc` — Open or close the in-game Calculator window (when the Calculator module is enabled).
 * `/calc <expression>` — Calculate math or WoW currency directly in chat (e.g., `/calc 1g 12s * 20`).

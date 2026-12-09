@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.0.4
+
+### Added
+- Added BulkBuy Module
+
+### Fixed
+- Fixed a bug where money would not insert into the calculator.
+
 ## v0.0.3
 
 ### Added

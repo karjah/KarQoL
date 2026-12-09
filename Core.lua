@@ -4,6 +4,10 @@ local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 KarQoL.version = getMetadata("KarQoL", "Version") or "Dev"
 
 local defaults = {
+    global = {
+        lastSeenVersion = nil,
+        suppressChangelog = false,
+    },
     profile = {
         welcomeMessage = true,
         checkUpdates = true,
@@ -74,6 +78,31 @@ KarQoL.options = {
                         end
                     end,
                 },
+                suppressChangelog = {
+                    type = "toggle",
+                    name = "Don't Show What's New Window on Login",
+                    desc = "Suppresses the automatic changelog popup when KarQoL updates to a new version.",
+                    order = 4.5,
+                    width = "full",
+                    get = function() return KarQoL.db.global.suppressChangelog end,
+                    set = function(_, val)
+                        KarQoL.db.global.suppressChangelog = val
+                        if KarQoL.changelogFrame and KarQoL.changelogFrame.suppressCheck then
+                            KarQoL.changelogFrame.suppressCheck:SetChecked(val)
+                        end
+                    end,
+                },
+                viewChangelog = {
+                    type = "execute",
+                    name = "View Changelog",
+                    desc = "Opens the What's New changelog window.",
+                    order = 5,
+                    func = function()
+                        if KarQoL.ShowChangelogWindow then
+                            KarQoL:ShowChangelogWindow()
+                        end
+                    end,
+                },
                 modulesHeader = {
                     type = "header",
                     name = "Modules Overview",
@@ -113,7 +142,6 @@ KarQoL.options = {
     },
 }
 
-
 function KarQoL:EnsureDB()
     return self.db
 end
@@ -130,7 +158,7 @@ function KarQoL:OnInitialize()
 
     self:SetupMinimapIcon()
 
-    self:RegisterChatCommand("ku", "ToggleOptions")
+    self:RegisterChatCommand("kq", "ToggleOptions")
     self:RegisterChatCommand("KarQoL", "ToggleOptions")
 end
 
@@ -227,7 +255,7 @@ function KarQoL:OnEnable()
 
     C_Timer.After(2, function()
         if self.db and self.db.profile.welcomeMessage then
-            local msg = string.format("|cff33ff99[KarQoL]|r |cff00ff00v%s|r loaded! Type |cffffff00/ku|r for options.", tostring(self.version))
+            local msg = string.format("|cff33ff99[KarQoL]|r |cff00ff00v%s|r loaded! Type |cffffff00/kq|r for options.", tostring(self.version))
             if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
                 DEFAULT_CHAT_FRAME:AddMessage(msg)
             else
@@ -238,6 +266,10 @@ function KarQoL:OnEnable()
 
     if self.InitVersionCheck then
         self:InitVersionCheck()
+    end
+
+    if self.CheckChangelogPopup then
+        self:CheckChangelogPopup()
     end
 end
 

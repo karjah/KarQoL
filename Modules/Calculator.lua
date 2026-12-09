@@ -1,4 +1,4 @@
-local KarQoL = LibStub("AceAddon-3.0"):GetAddon("KarQoL")
+local KarQoL = LibStub("AceAddon-3.0"):GetAddon("KarQoL", true) or LibStub("AceAddon-3.0"):GetAddon("KarUtils")
 local Calculator = KarQoL:NewModule("Calculator", "AceConsole-3.0")
 local AceGUI = LibStub("AceGUI-3.0")
 
@@ -10,6 +10,13 @@ local defaults = {
         formatGold = false,
     },
 }
+
+local function GetLiveText(widget)
+    if widget and widget.editbox and widget.editbox.GetText then
+        return widget.editbox:GetText() or ""
+    end
+    return widget and widget:GetText() or ""
+end
 
 function Calculator:OnInitialize()
     self.db = KarQoL:EnsureDB():RegisterNamespace("Calculator", defaults)
@@ -95,10 +102,8 @@ function Calculator:FormatAsGold(goldAmount)
     return string.format("|cffffd700%dg|r |cffc7c7cf%ds|r |cffeda55f%dc|r", g, s, c)
 end
 
--- Supports both "1g + 12s" AND combined "1g 12s" / "1g12s50c" cleanly
 function Calculator:ExpandCurrencyUnits(str)
     local s = str:lower()
-    -- Insert '+' between adjacent currency units (e.g. "1g12s" -> "1g+12s", "12s50c" -> "12s+50c")
     s = s:gsub("([gsc])(%d)", "%1+%2")
     s = s:gsub("(%d+%.?%d*)g", "(%1)")
     s = s:gsub("(%d+%.?%d*)s", "(%1*0.01)")
@@ -172,7 +177,7 @@ function Calculator:ToggleFrame()
     local win = AceGUI:Create("Window")
     win:SetTitle("|cffd98540KarQoL|r Calculator")
     win:SetWidth(315)
-    win:SetHeight(530)
+    win:SetHeight(495)
     win:EnableResize(false)
     win:SetLayout("Flow")
 
@@ -237,7 +242,7 @@ function Calculator:ToggleFrame()
     local justEvaluated = false
 
     local function CalculateNow()
-        local expr = formulaBox:GetText() or ""
+        local expr = GetLiveText(formulaBox)
         local res, err = self:EvaluateExpression(expr)
         if res then
             lastResult = res
@@ -266,7 +271,7 @@ function Calculator:ToggleFrame()
         end
     end)
 
-    -- 2. Coin Builder Bar ([ Gold ] [ Silver ] [ Copper ] -> [ Add Coin ])
+    -- 2. Coin Builder Bar ([ Gold ] [ Silver ] [ Copper ] -> [ Insert ])
     local coinGroup = AceGUI:Create("InlineGroup")
     coinGroup:SetFullWidth(true)
     coinGroup:SetLayout("Flow")
@@ -299,9 +304,10 @@ function Calculator:ToggleFrame()
     insertCoinBtn:SetRelativeWidth(0.28)
     insertCoinBtn:SetHeight(26)
     insertCoinBtn:SetCallback("OnClick", function()
-        local g = tonumber(goldInput.editbox and goldInput.editbox:GetText()) or 0
-        local s = tonumber(silverInput.editbox and silverInput.editbox:GetText()) or 0
-        local c = tonumber(copperInput.editbox and copperInput.editbox:GetText()) or 0
+        local g = tonumber((GetLiveText(goldInput):gsub("%s+", ""))) or 0
+        local s = tonumber((GetLiveText(silverInput):gsub("%s+", ""))) or 0
+        local c = tonumber((GetLiveText(copperInput):gsub("%s+", ""))) or 0
+
 
         local parts = {}
         if g > 0 then table.insert(parts, g .. "g") end
@@ -314,7 +320,7 @@ function Calculator:ToggleFrame()
             token = "(" .. token .. ")"
         end
 
-        local cur = formulaBox:GetText() or ""
+        local cur = GetLiveText(formulaBox)
         if justEvaluated then
             formulaBox:SetText(token)
             resultLabel:SetText("0 ")
@@ -325,12 +331,13 @@ function Calculator:ToggleFrame()
             formulaBox:SetText(cur .. token)
         end
 
-        goldInput:SetText("")
-        silverInput:SetText("")
-        copperInput:SetText("")
-        if goldInput.editbox then goldInput.editbox:ClearFocus() end
-        if silverInput.editbox then silverInput.editbox:ClearFocus() end
-        if copperInput.editbox then copperInput.editbox:ClearFocus() end
+        for _, box in ipairs({ goldInput, silverInput, copperInput }) do
+            box:SetText("")
+            if box.editbox then
+                box.editbox:SetText("")
+                box.editbox:ClearFocus()
+            end
+        end
     end)
     coinGroup:AddChild(insertCoinBtn)
 
@@ -347,7 +354,7 @@ function Calculator:ToggleFrame()
         uBtn:SetRelativeWidth(0.333)
         uBtn:SetHeight(28)
         uBtn:SetCallback("OnClick", function()
-            local cur = formulaBox:GetText() or ""
+            local cur = GetLiveText(formulaBox)
             if util.action == "ah" then
                 if justEvaluated and lastResult then
                     formulaBox:SetText(tostring(lastResult) .. "*0.95")
@@ -374,7 +381,7 @@ function Calculator:ToggleFrame()
         win:AddChild(uBtn)
     end
 
-    -- 4. Standard Keypad Buttons + g / s / c keys
+    -- 4. Standard Keypad Buttons
     local isOperator = {
         ["C"] = true, ["("] = true, [")"] = true,
         ["/"] = true, ["*"] = true, ["-"] = true,
@@ -386,25 +393,19 @@ function Calculator:ToggleFrame()
         { "7", "8", "9", "*" },
         { "4", "5", "6", "-" },
         { "1", "2", "3", "+" },
-        { "0", ".", "<-", "=" }
+        { "0", ".", "<-", "=" },
     }
 
     for _, row in ipairs(buttons) do
         for _, label in ipairs(row) do
             local btn = AceGUI:Create("Button")
-            if label == "g" then
-                btn:SetText("|cffffd700g|r")
-            elseif label == "s" then
-                btn:SetText("|cffc7c7cfs|r")
-            elseif label == "c" then
-                btn:SetText("|cffeda55fc|r")
-            elseif isOperator[label] then
+            if isOperator[label] then
                 btn:SetText("|cffeda55f" .. label .. "|r")
             else
                 btn:SetText(label)
             end
             btn:SetRelativeWidth(0.25)
-            btn:SetHeight(34)
+            btn:SetHeight(36)
 
             if btn.frame then
                 local textObj = btn.frame:GetFontString()
@@ -414,7 +415,7 @@ function Calculator:ToggleFrame()
             end
 
             btn:SetCallback("OnClick", function()
-                local cur = formulaBox:GetText() or ""
+                local cur = GetLiveText(formulaBox)
                 if label == "C" then
                     formulaBox:SetText("")
                     resultLabel:SetText("0 ")
