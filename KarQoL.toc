@@ -2,7 +2,7 @@
 ## Title: KarQoL
 ## Notes: QoL Stuff for WoW: Forever.
 ## Author: Karjah
-## Version: 0.0.4
+## Version: 0.0.5
 ## SavedVariables: KarQoLDB
 
 
@@ -10,6 +10,7 @@ embeds.xml
 Core.lua
 Version.lua
 Changelog.lua
+Toasts.lua
 
 Modules\AutoVendor.lua
 Modules\AutoRepair.lua
@@ -25,3 +26,5 @@ Modules\Calculator.lua
 Modules\LootSparkle.lua
 Modules\Camera.lua
 Modules\BulkBuy.lua
+Modules\EventAlert.lua
+Modules\Professions.lua

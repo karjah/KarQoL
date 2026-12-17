@@ -18,6 +18,11 @@ local defaults = {
         checkTalents = true,
         checkDurability = true,
         durabilityThreshold = 25,
+
+        buffExpired = true,
+        buffExpiredSound = "readyCheck",
+        buffExpiredToast = true,
+        buffMinDuration = 120,
     },
 }
 
@@ -141,7 +146,6 @@ function Reminders:OnInitialize()
                     self:EvaluateAll(false)
                 end,
             },
-
             displayHeader = { type = "header", name = "Alert Display & Behavior", order = 30 },
             showBanner = {
                 type = "toggle",
@@ -207,6 +211,78 @@ function Reminders:OnInitialize()
                     self.db.profile.bannerX = 0
                     self.db.profile.bannerY = -140
                     self:ApplyBannerPosition()
+                end,
+            },
+                        buffHeader = {
+                type = "header",
+                name = "Buff Expiration Alerts",
+                order = 50,
+            },
+                        buffHeader = {
+                type = "header",
+                name = "Self-Buff Expiration Alerts",
+                order = 50,
+            },
+            buffExpired = {
+                type = "toggle",
+                name = "Alert When My Buffs Run Out",
+                desc = "Plays a sound and shows a toast popup only when a timed buff cast by you expires.",
+                order = 51,
+                width = "full",
+                disabled = function() return not self.db.profile.enabled end,
+                get = function() return self.db.profile.buffExpired end,
+                set = function(_, val)
+                    self.db.profile.buffExpired = val
+                    if val then self:SnapshotPlayerBuffs(false) end
+                end,
+            },
+            buffExpiredSound = {
+                type = "select",
+                name = "Buff Expired Sound",
+                desc = "Sound to play when one of your buffs fades.",
+                order = 52,
+                disabled = function() return not (self.db.profile.enabled and self.db.profile.buffExpired) end,
+                values = function() return KarQoL.ToastSoundValues end,
+                get = function() return self.db.profile.buffExpiredSound end,
+                set = function(_, val)
+                    self.db.profile.buffExpiredSound = val
+                    if KarQoL.PlaySoundAlert then
+                        KarQoL:PlaySoundAlert(val)
+                    end
+                end,
+            },
+            buffExpiredToast = {
+                type = "toggle",
+                name = "Show Toast Popup",
+                desc = "Displays a KarQoL toast banner with the expired buff icon.",
+                order = 53,
+                disabled = function() return not (self.db.profile.enabled and self.db.profile.buffExpired) end,
+                get = function() return self.db.profile.buffExpiredToast end,
+                set = function(_, val) self.db.profile.buffExpiredToast = val end,
+            },
+            buffMinDuration = {
+                type = "range",
+                name = "Minimum Buff Duration (Seconds)",
+                desc = "Ignores short combat procs (like Clearcasting or trinkets) shorter than this duration.",
+                order = 54,
+                min = 30,
+                max = 1800,
+                step = 30,
+                disabled = function() return not (self.db.profile.enabled and self.db.profile.buffExpired) end,
+                get = function() return self.db.profile.buffMinDuration end,
+                set = function(_, val)
+                    self.db.profile.buffMinDuration = val
+                    self:SnapshotPlayerBuffs(false)
+                end,
+            },
+            testBuffAlert = {
+                type = "execute",
+                name = "Test Buff Expired Alert",
+                desc = "Preview the toast and sound when one of your buffs runs out.",
+                order = 55,
+                disabled = function() return not self.db.profile.enabled end,
+                func = function()
+                    self:FireBuffExpired("Arcane Intellect", "Interface\\Icons\\Spell_Holy_MagicalSentry")
                 end,
             },
         },
@@ -275,10 +351,15 @@ function Reminders:OnEnable()
     self:RegisterEvent("UPDATE_INVENTORY_DURABILITY", "OnEventTrigger")
     self:RegisterEvent("PLAYER_REGEN_DISABLED", "UpdateBannerVisibility")
     self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnEventTrigger")
+    self.trackedBuffs = {}
+    self:RegisterEvent("UNIT_AURA", "OnPlayerAura")
+    self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneSeedBuffs")
+    self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnZoneSeedBuffs")
 
     C_Timer.After(2, function()
         if self:IsEnabled() then
             self:EvaluateAll(true)
+            self:SnapshotPlayerBuffs(false)
         end
     end)
 end
@@ -446,4 +527,129 @@ function Reminders:EvaluateAll(isInitial)
             PlaySound(SOUNDKIT.RAID_WARNING or 8959)
         end
     end
+end
+
+function Reminders:FireBuffExpired(buffName, iconPath)
+    if self.db.profile.buffExpiredToast and KarQoL.ShowToast then
+        KarQoL:ShowToast("Buff Expired", buffName .. " has run out!", iconPath or "Interface\\Icons\\Spell_Holy_MagicalSentry", self.db.profile.buffExpiredSound)
+    elseif self.db.profile.buffExpiredSound and self.db.profile.buffExpiredSound ~= "none" and KarQoL.PlaySoundAlert then
+        KarQoL:PlaySoundAlert(self.db.profile.buffExpiredSound)
+    end
+end
+
+function Reminders:ParseBuffWatchList()
+    local raw = self.db.profile.buffWatchList
+    if not raw or raw:trim() == "" then return nil end
+
+    local list = {}
+    for entry in raw:gmatch("([^,]+)") do
+        local cleaned = entry:trim():lower()
+        if cleaned ~= "" then
+            list[cleaned] = true
+        end
+    end
+    return next(list) and list or nil
+end
+
+local function IsKnownClassSpell(spellId, spellName)
+    if spellId and not (issecretvalue and issecretvalue(spellId)) then
+        if C_SpellBook and C_SpellBook.IsSpellInSpellBook then
+            local ok, known = pcall(C_SpellBook.IsSpellInSpellBook, spellId)
+            if ok and known then return true end
+        end
+        if IsPlayerSpell then
+            local ok, known = pcall(IsPlayerSpell, spellId)
+            if ok and known then return true end
+        end
+        if IsSpellKnown then
+            local ok, known = pcall(IsSpellKnown, spellId)
+            if ok and known then return true end
+        end
+    end
+
+    -- Fallback by spell name (handles rank differences where buff aura ID differs from cast spell ID)
+    if spellName and not (issecretvalue and issecretvalue(spellName)) then
+        if C_Spell and C_Spell.GetSpellInfo then
+            local ok, info = pcall(C_Spell.GetSpellInfo, spellName)
+            if ok and info and info.spellID then
+                if C_SpellBook and C_SpellBook.IsSpellInSpellBook then
+                    local ok2, known = pcall(C_SpellBook.IsSpellInSpellBook, info.spellID)
+                    if ok2 and known then return true end
+                end
+                if IsPlayerSpell and IsPlayerSpell(info.spellID) then return true end
+                if IsSpellKnown and IsSpellKnown(info.spellID) then return true end
+            end
+        elseif GetSpellInfo then
+            local _, _, _, _, _, _, resolvedId = GetSpellInfo(spellName)
+            if resolvedId then
+                if IsPlayerSpell and IsPlayerSpell(resolvedId) then return true end
+                if IsSpellKnown and IsSpellKnown(resolvedId) then return true end
+            end
+        end
+    end
+
+    return false
+end
+
+function Reminders:SnapshotPlayerBuffs(shouldAlert)
+    if not self.db.profile.buffExpired then return end
+    if InCombatLockdown() then return end
+    if C_Secrets and C_Secrets.ShouldUnitAuraBeSecret and C_Secrets.ShouldUnitAuraBeSecret("player") then
+        return
+    end
+
+    local minDur = self.db.profile.buffMinDuration or 120
+    local current = {}
+
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        for i = 1, 40 do
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+            if not ok or not aura then break end
+            if issecretvalue and (issecretvalue(aura) or issecretvalue(aura.name)) then
+                return
+            end
+
+            local name = aura.name
+            local dur = (aura.duration and not (issecretvalue and issecretvalue(aura.duration))) and aura.duration or 0
+            local icon = (aura.icon and not (issecretvalue and issecretvalue(aura.icon))) and aura.icon or nil
+            local source = (aura.sourceUnit and not (issecretvalue and issecretvalue(aura.sourceUnit))) and aura.sourceUnit or nil
+            local spellId = (aura.spellId and not (issecretvalue and issecretvalue(aura.spellId))) and aura.spellId or nil
+
+            -- Strictly class spells from your spellbook cast by YOU with duration >= minDur
+            if name and source == "player" and dur >= minDur and IsKnownClassSpell(spellId, name) then
+                current[name] = { icon = icon }
+            end
+        end
+    elseif UnitBuff then
+        for i = 1, 40 do
+            local ok, name, icon, _, _, dur, _, source, _, _, spellId = pcall(UnitBuff, "player", i)
+            if not ok or not name then break end
+            if issecretvalue and issecretvalue(name) then return end
+
+            dur = (dur and not (issecretvalue and issecretvalue(dur))) and dur or 0
+            if source == "player" and dur >= minDur and IsKnownClassSpell(spellId, name) then
+                current[name] = { icon = icon }
+            end
+        end
+    end
+
+    if shouldAlert and self.trackedBuffs and not UnitIsDeadOrGhost("player") then
+        for oldName, info in pairs(self.trackedBuffs) do
+            if not current[oldName] then
+                self:FireBuffExpired(oldName, info.icon)
+            end
+        end
+    end
+
+    self.trackedBuffs = current
+end
+
+function Reminders:OnPlayerAura(_, unit)
+    if unit == "player" then
+        self:SnapshotPlayerBuffs(true)
+    end
+end
+
+function Reminders:OnZoneSeedBuffs()
+    self:SnapshotPlayerBuffs(false)
 end

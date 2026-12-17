@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.0.5
+
+### Fixed
+- Lua errors in the update checker.
+
+### Added
+- Toasts for the modules to use.
+- Event Sounds Module. Sends a toast when certain events happen.
+- Professions Module. QoL items for professions.
+    - Alert when you max out your skill level.
+- Reminders Module:
+    - Added a toast for buffs.
+- LootSparkle Module:
+    - Made finding herbs easier.
+
 ## v0.0.4
 
 ### Added

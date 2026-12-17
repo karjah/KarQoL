@@ -53,7 +53,12 @@ function KarQoL:OnVersionCommReceived(prefix, message, distribution, sender)
         self.highestSeenVersion = message
         if not self.notifiedUpdate then
             self.notifiedUpdate = true
-            local msg = string.format("|cff33ff99[KarQoL]|r A newer version (|cff00ff00v%s|r) is available! You are running |cffffff00v%s|r.", message, tostring(self.version))
+            local msg = string.format(
+                "|cff33ff99[%s]|r A newer version (|cff00ff00v%s|r) is available! You are running |cffffff00v%s|r. Please update on CurseForge.",
+                self.name or "KarQoL",
+                tostring(message):gsub("^[vV]", ""),
+                tostring(self.version):gsub("^[vV]", "")
+            )
             if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
                 DEFAULT_CHAT_FRAME:AddMessage(msg)
             else

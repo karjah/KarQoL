@@ -14,7 +14,10 @@ KarQoL.LatestChangelog = {
     {
         category = "Added",
         items = {
-            "Bulk Vendor Buy module (Shift-click vendor items to buy full stacks, max, or custom amounts).",
+            "Toasts for the modules to use.",
+            "Toast alers when profession is maxed out. No more wasted crafts!",
+            "Toasts when your class buffs expire.",
+            "Added a helper to find herbs. Helpful when your graphics has a lot of ground clutter."
         },
     },
     {
@@ -24,7 +27,7 @@ KarQoL.LatestChangelog = {
     {
         category = "Fixed",
         items = {
-            "Fixed a bug where money would not insert into the calculator.",
+            "Lua error in the update checker.",
         },
     },
     {
